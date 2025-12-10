@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORLS Presale</title>
+
+  <!-- Favicon для вкладки браузера -->
+  <link rel="icon" href="https://cryptologos.cc/logos/iotex-iotx-logo.png" type="image/png">
+
+  <!-- Open Graph для Telegram, Facebook тощо -->
+  <meta property="og:title" content="ORLS Presale" />
+  <meta property="og:description" content="Buy ORLS tokens easily with MetaMask! Presale is live." />
+  <meta property="og:image" content="https://cryptologos.cc/logos/iotex-iotx-logo.png" />
+  <meta property="og:url" content="https://sashavoznyk6969byte.github.io/ORLSsite/" />
+  <meta property="og:type" content="website" />
+
+  <!-- Підключаємо ethers.js -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #020617, #0a1238, #001124);
+      color: #dbe9ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 20px;
+      color: #7bb3ff;
+      font-size: 36px;
+      font-weight: bold;
+      text-shadow: 0 0 25px #005dff;
+      text-align: center;
+    }
+
+    .logo {
+      margin-bottom: 10px;
+      width: 80px;
+      filter: drop-shadow(0 0 12px #00aaff);
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      padding: 0 15px;
+    }
+
+    .card {
+      background: rgba(20, 30, 60, 0.8);
+      padding: 25px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 400px;
+      margin-top: 25px;
+      box-shadow: 0 0 35px #003cff67;
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    input {
+      width: 90%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      background: #0a1025;
+      color: #bcd7ff;
+      font-size: 16px;
+      margin-top: 12px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 25px;
+      border: none;
+      border-radius: 10px;
+      background: #2a5bff;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      transition: 0.25s;
+      width: 90%;
+      max-width: 250px;
+    }
+
+    button:hover {
+      background: #4d7cff;
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 16px;
+      color: #ffde59;
+      text-align: center;
+    }
+
+    #price {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #84b6ff;
+      text-align: center;
+    }
+
+    @media (max-width: 500px) {
+      header { font-size: 28px; }
+      .card { padding: 20px; }
+      input, button { font-size: 16px; padding: 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <img src="https://cryptologos.cc/logos/iotex-iotx-logo.png" class="logo" alt="ORLS Logo">
+    ORLS Presale
+  </header>
+
+  <div class="container">
+    <button id="connectBtn">Connect Wallet</button>
+
+    <div class="card">
+      <h2>Buy ORLS Tokens</h2>
+      <div id="price">Price: loading...</div>
+      <input id="maticAmount" type="number" placeholder="Enter MATIC amount">
+      <button id="buyBtn">Buy Tokens</button>
+      <p id="status"></p>
+    </div>
+  </div>
+
+  <script>
+    const PRESALE_ADDRESS = "0x74cBF369A98Bd4dd3fE4735f03495cF44a545766";
+
+    const PRESALE_ABI = [
+      { "inputs": [], "name": "buyTokens", "outputs": [], "stateMutability": "payable", "type": "function" },
+      { "inputs": [], "name": "tokenPrice", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" }
+    ];
+
+    let provider, signer, contract;
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        alert("MetaMask not detected!");
+        return;
+      }try {
+        provider = new ethers.providers.Web3Provider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = provider.getSigner();
+        contract = new ethers.Contract(PRESALE_ADDRESS, PRESALE_ABI, signer);
+
+        document.getElementById("status").innerText = "Wallet connected!";
+        loadPrice();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("status").innerText = "Connection failed!";
+      }
+    }
+
+    async function loadPrice() {
+      try {
+        const raw = await contract.tokenPrice();
+        const priceInEther = ethers.utils.formatEther(raw);
+        document.getElementById("price").innerText = "Price: " + priceInEther + " MATIC per 1 ORLS";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("price").innerText = "Price unavailable";
+      }
+    }
+
+    async function buyTokens() {
+      if (!contract) {
+        document.getElementById("status").innerText = "Connect wallet first!";
+        return;
+      }
+
+      const amount = document.getElementById("maticAmount").value;
+
+      if (!amount || amount <= 0) {
+        document.getElementById("status").innerText = "Enter valid MATIC amount";
+        return;
+      }
+
+      try {
+        document.getElementById("status").innerText = "Processing transaction...";
+        const tx = await contract.buyTokens({ value: ethers.utils.parseEther(amount) });
+        await tx.wait();
+        document.getElementById("status").innerText = "Success! Tokens purchased.";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("status").innerText = "Transaction failed!";
+      }
+    }
+
+    document.getElementById("connectBtn").onclick = connectWallet;
+    document.getElementById("buyBtn").onclick = buyTokens;
+  </script>
+</body>
+</html>
